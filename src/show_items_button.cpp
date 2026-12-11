@@ -19,7 +19,7 @@ static constexpr D2RL::PluginInfo kPluginInfo {
 	.abiVersion  = D2RL_PLUGIN_ABI_VERSION,
 	.id          = "show-items-button",
 	.name        = "Show Items HUD Button",
-	.version     = "2.0.1",
+	.version     = "2.0.2",
 	.author      = "Juni",
 	.description = "Replaces the HUD Party button with an interactive Show Items toggle indicator.",
 	.flags       = D2RL::PluginFlags::Client,
@@ -319,11 +319,22 @@ static void SyncUiOnUiThread(const D2RL::PluginContext* ctx, void*) noexcept {
 	if (curShow != g_lastShowState || curHud != g_lastHudVisible) {
 		g_lastShowState  = curShow;
 		g_lastHudVisible = curHud;
+		const bool showOn  = hudVisible && showItemsOn;
+		const bool showOff = hudVisible && !showItemsOn;
+		const bool hasRect = D2RL::HasWidgetServiceField(g_widgets, D2RL::WidgetServiceSetWidgetRectFieldEnd);
+		const bool hasTip  = D2RL::HasWidgetServiceField(g_widgets, D2RL::WidgetServiceSetTooltipTextFieldEnd);
+		const D2RL::Widgets::Rect activeRect { g_cfgX, g_cfgY, 67, 65 };
+		const D2RL::Widgets::Rect hiddenRect { -9999, -9999, 0, 0 };
+		const char* tip = showItemsOn ? "Show Items: ON (Click to Hide)" : "Show Items: OFF (Click to Show)";
 		if (g_btnOn != D2RL::Widgets::InvalidHandle) {
-			g_widgets->setWidgetVisible(ctx, g_btnOn, hudVisible && showItemsOn);
+			if (hasRect) g_widgets->setWidgetRect(ctx, g_btnOn, showOn ? &activeRect : &hiddenRect);
+			g_widgets->setWidgetVisible(ctx, g_btnOn, showOn);
+			if (hasTip) g_widgets->setTooltipText(ctx, g_btnOn, tip);
 		}
 		if (g_btnOff != D2RL::Widgets::InvalidHandle) {
-			g_widgets->setWidgetVisible(ctx, g_btnOff, hudVisible && !showItemsOn);
+			if (hasRect) g_widgets->setWidgetRect(ctx, g_btnOff, showOff ? &activeRect : &hiddenRect);
+			g_widgets->setWidgetVisible(ctx, g_btnOff, showOff);
+			if (hasTip) g_widgets->setTooltipText(ctx, g_btnOff, tip);
 		}
 	}
 }
